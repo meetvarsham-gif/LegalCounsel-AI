@@ -1,0 +1,98 @@
+{
+  "name": "Legal AI - 2. Document Upload",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "legal-upload",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*",
+          "binaryData": true
+        }
+      },
+      "id": "b1000001-0001-0001-0001-000000000001",
+      "name": "📎 Upload Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "webhookId": "legal-upload-001"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "data"
+      },
+      "id": "b1000001-0002-0002-0002-000000000002",
+      "name": "📄 Extract From File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Clean and prepare the extracted document text\nconst rawText = $input.first().json.data ?? '';\nconst sessionId = $('📎 Upload Webhook').first().json.session_id ?? 'unknown';\nconst fileName = $('📎 Upload Webhook').first().json.file_name ?? 'document';\n\n// Clean whitespace\nconst cleanedText = rawText\n  .replace(/\\r\\n/g, '\\n')\n  .replace(/\\n{3,}/g, '\\n\\n')\n  .trim();\n\n// Word count\nconst wordCount = cleanedText.split(/\\s+/).filter(Boolean).length;\n\nreturn [\n  {\n    json: {\n      success: true,\n      session_id: sessionId,\n      document_id: `${sessionId}_${Date.now()}`,\n      file_name: fileName,\n      word_count: wordCount,\n      text_preview: cleanedText.substring(0, 300) + (cleanedText.length > 300 ? '...' : ''),\n      full_text: cleanedText,\n      status: 'ok'\n    }\n  }\n];"
+      },
+      "id": "b1000001-0003-0003-0003-000000000003",
+      "name": "🧹 Clean & Prepare Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "b1000001-0004-0004-0004-000000000004",
+      "name": "✅ Return Document Data",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [880, 300]
+    }
+  ],
+  "connections": {
+    "📎 Upload Webhook": {
+      "main": [
+        [
+          {
+            "node": "📄 Extract From File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📄 Extract From File": {
+      "main": [
+        [
+          {
+            "node": "🧹 Clean & Prepare Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧹 Clean & Prepare Text": {
+      "main": [
+        [
+          {
+            "node": "✅ Return Document Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": ["legal-ai"]
+}

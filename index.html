@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LegalCounsel AI — Expert Legal Consultation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Domine:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:      #0f172a;
+      --accent:       #2563eb;
+      --surface:      #f7f9fb;
+      --surface-low:  #f2f4f6;
+      --surface-mid:  #eceef0;
+      --surface-high: #e6e8ea;
+      --outline:      #e0e3e5;
+      --on-surface:   #191c1e;
+      --on-variant:   #45464d;
+      --sidebar-bg:   #f2f4f6;
+      --radius:       0.375rem;
+    }
+
+    html, body { height: 100%; background: var(--surface); font-family: Inter, sans-serif; color: var(--on-surface); }
+
+    /* ══════════════════════════════════════════════════
+       LOGIN SCREEN
+    ══════════════════════════════════════════════════ */
+    .login-screen {
+      position: fixed; inset: 0; z-index: 999;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .login-screen.hidden { display: none; }
+
+    .login-card {
+      background: #fff; border-radius: 16px; padding: 48px 40px;
+      width: 100%; max-width: 420px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+    }
+
+    .login-logo {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 32px;
+    }
+    .login-logo .logo-icon { font-size: 28px; }
+    .login-logo .logo-text {
+      font-family: Domine, serif; font-size: 20px; font-weight: 700; color: var(--primary);
+    }
+
+    .login-card h1 {
+      font-family: Domine, serif; font-size: 26px; font-weight: 700;
+      color: var(--primary); margin-bottom: 8px;
+    }
+    .login-card .subtitle {
+      font-size: 14px; color: var(--on-variant); margin-bottom: 32px; line-height: 1.5;
+    }
+
+    .form-field { margin-bottom: 16px; }
+    .form-field label {
+      display: block; font-size: 12px; font-weight: 600; color: var(--on-variant);
+      letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;
+    }
+    .form-field input {
+      width: 100%; padding: 12px 14px; border: 1px solid var(--outline);
+      border-radius: var(--radius); font-family: Inter, sans-serif; font-size: 14px;
+      color: var(--on-surface); background: var(--surface); outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-field input:focus { border-color: var(--accent); }
+    .form-field input::placeholder { color: var(--on-variant); }
+    .form-field input.error { border-color: #dc2626; }
+
+    .login-btn {
+      width: 100%; padding: 13px; background: var(--primary); color: #fff;
+      border: none; border-radius: var(--radius); font-family: Inter, sans-serif;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s, transform 0.1s; margin-top: 8px;
+    }
+    .login-btn:hover { background: #1e293b; }
+    .login-btn:active { transform: scale(0.98); }
+    .login-btn:disabled { background: var(--surface-high); cursor: not-allowed; transform: none; }
+
+    .login-disclaimer {
+      margin-top: 20px; font-size: 12px; color: var(--on-variant);
+      text-align: center; line-height: 1.5;
+    }
+    .login-disclaimer a { color: var(--accent); text-decoration: none; }
+
+    .login-error {
+      display: none; background: #fef2f2; border: 1px solid #fecaca;
+      color: #dc2626; font-size: 13px; padding: 10px 14px;
+      border-radius: var(--radius); margin-bottom: 16px;
+    }
+    .login-error.show { display: block; }
+
+    /* ══════════════════════════════════════════════════
+       MAIN APP
+    ══════════════════════════════════════════════════ */
+    .app { display: none; height: 100vh; overflow: hidden; flex-direction: row; }
+    .app.visible { display: flex; }
+
+    /* ── SIDEBAR ──────────────────────────────────── */
+    .sidebar {
+      width: 280px; min-width: 280px; background: var(--sidebar-bg);
+      border-right: 1px solid var(--outline); display: flex; flex-direction: column;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-header { padding: 24px 20px 16px; border-bottom: 1px solid var(--outline); }
+    .sidebar-header .logo {
+      font-family: Domine, serif; font-size: 18px; font-weight: 700;
+      color: var(--primary); display: flex; align-items: center; gap: 8px;
+    }
+    .sidebar-header .logo .material-icons { font-size: 20px; color: var(--accent); }
+    .sidebar-header .tagline { font-size: 11px; color: var(--on-variant); margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase; }
+
+    .new-chat-btn {
+      margin: 16px 16px 8px; padding: 10px 16px;
+      background: var(--primary); color: #fff; border: none; border-radius: var(--radius);
+      font-family: Inter, sans-serif; font-size: 14px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 8px;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .new-chat-btn:hover { background: #1e293b; }
+    .new-chat-btn:active { transform: scale(0.97); }
+    .new-chat-btn .material-icons { font-size: 18px; }
+
+    .sidebar-section { padding: 8px 16px 4px; font-size: 11px; font-weight: 600; color: var(--on-variant); letter-spacing: 0.05em; text-transform: uppercase; }
+
+    .history-list { flex: 1; overflow-y: auto; padding: 4px 8px; }
+    .history-item {
+      padding: 10px 12px; border-radius: var(--radius); cursor: pointer;
+      margin-bottom: 2px; transition: background 0.1s;
+    }
+    .history-item:hover { background: var(--surface-high); }
+    .history-item.active { background: #dae2fd; }
+    .history-item .title { font-size: 13px; font-weight: 500; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-item .preview { font-size: 11px; color: var(--on-variant); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .history-item .time { font-size: 10px; color: var(--on-variant); margin-top: 2px; }
+
+    /* User profile footer */
+    .sidebar-footer { padding: 14px 16px; border-top: 1px solid var(--outline); }
+    .user-profile { display: flex; align-items: center; gap: 10px; }
+    .user-avatar {
+      width: 36px; height: 36px; border-radius: 50%; background: var(--accent);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700; flex-shrink: 0; text-transform: uppercase;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 600; color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-email { font-size: 11px; color: var(--on-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .logout-btn {
+      background: none; border: none; cursor: pointer; padding: 4px;
+      border-radius: 4px; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s; flex-shrink: 0;
+    }
+    .logout-btn:hover { background: var(--surface-high); }
+    .logout-btn .material-icons { font-size: 18px; color: var(--on-variant); }
+
+    /* ── MAIN ─────────────────────────────────────── */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    .topbar {
+      padding: 0 24px; height: 56px; border-bottom: 1px solid var(--outline);
+      display: flex; align-items: center; justify-content: space-between;
+      background: #fff; flex-shrink: 0; position: relative;
+    }
+    .topbar .title { font-family: Domine, serif; font-size: 16px; font-weight: 600; color: var(--primary); }
+    .topbar .actions { display: flex; align-items: center; gap: 4px; }
+    .topbar-btn {
+      background: none; border: none; cursor: pointer; padding: 6px; border-radius: 4px;
+      display: flex; align-items: center; justify-content: center; transition: background 0.15s;
+    }
+    .topbar-btn:hover { background: var(--surface-mid); }
+    .topbar-btn .material-icons { font-size: 20px; color: var(--on-variant); }
+    .menu-btn { display: none; background: none; border: none; cursor: pointer; padding: 8px; }
+    .menu-btn .material-icons { font-size: 22px; color: var(--on-surface); }
+
+    /* Search bar */
+    .search-bar {
+      display: none; position: absolute; top: 56px; left: 0; right: 0; z-index: 30;
+      background: #fff; border-bottom: 2px solid var(--accent);
+      padding: 10px 24px; align-items: center; gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .search-bar.open { display: flex; }
+    .search-bar .material-icons { color: var(--on-variant); font-size: 20px; }
+    .search-bar input {
+      flex: 1; border: none; outline: none; font-size: 14px;
+      font-family: Inter, sans-serif; color: var(--on-surface); background: transparent;
+    }
+    .search-bar input::placeholder { color: var(--on-variant); }
+    .search-count { font-size: 12px; color: var(--on-variant); white-space: nowrap; }
+    .search-close { cursor: pointer; }
+    .bubble.highlight { background: #fef08a !important; border-color: #ca8a04 !important; color: #1a1a1a !important; }
+
+    /* More dropdown */
+    .dropdown {
+      display: none; position: absolute; top: 52px; right: 16px; z-index: 100;
+      background: #fff; border: 1px solid var(--outline); border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12); min-width: 180px; overflow: hidden;
+    }
+    .dropdown.open { display: block; }
+    .dropdown-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+      font-size: 13px; font-weight: 500; color: var(--on-surface);
+      cursor: pointer; border: none; background: none; width: 100%;
+      font-family: Inter, sans-serif; transition: background 0.1s;
+    }
+    .dropdown-item:hover { background: var(--surface-low); }
+    .dropdown-item .material-icons { font-size: 18px; color: var(--on-variant); }
+    .dropdown-item.danger { color: #dc2626; }
+    .dropdown-item.danger .material-icons { color: #dc2626; }
+    .dropdown-divider { height: 1px; background: var(--outline); margin: 4px 0; }
+
+    /* Chat area */
+    #chatHistory {
+      flex: 1; overflow-y: auto; padding: 24px 0;
+      display: flex; flex-direction: column; background: var(--surface);
+    }
+    .welcome-msg {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      flex: 1; text-align: center; padding: 40px 24px;
+    }
+    .welcome-msg .icon { font-size: 40px; margin-bottom: 16px; }
+    .welcome-msg h2 { font-family: Domine, serif; font-size: 24px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+    .welcome-msg p { font-size: 14px; color: var(--on-variant); max-width: 380px; line-height: 1.6; }
+
+    .bubble-row { display: flex; padding: 4px 24px; }
+    .bubble-row.user { justify-content: flex-end; }
+    .bubble-row.ai   { justify-content: flex-start; }
+    .bubble {
+      max-width: 72%; padding: 12px 16px; border-radius: 12px;
+      font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word;
+    }
+    .bubble.user { background: var(--primary); color: #fff; border-radius: 12px 12px 2px 12px; }
+    .bubble.ai   { background: #fff; color: var(--on-surface); border: 1px solid var(--outline); border-radius: 12px 12px 12px 2px; }
+
+    .typing-dots { display: inline-flex; gap: 4px; padding: 4px 0; }
+    .typing-dots span { width: 7px; height: 7px; background: var(--on-variant); border-radius: 50%; animation: bounce 1.2s infinite; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-6px)} }
+
+    /* Input bar */
+    .input-area { border-top: 1px solid var(--outline); background: #fff; padding: 12px 24px; flex-shrink: 0; }
+    #docBadge {
+      display: none; align-items: center; gap: 6px;
+      background: #dae2fd; color: var(--primary); padding: 4px 12px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; margin-bottom: 8px; width: fit-content;
+    }
+    #docBadge .material-icons { font-size: 14px; cursor: pointer; }
+    .input-row { display: flex; align-items: flex-end; gap: 8px; }
+    #messageInput {
+      flex: 1; border: 1px solid var(--outline); border-radius: var(--radius);
+      padding: 10px 14px; font-family: Inter, sans-serif; font-size: 14px;
+      color: var(--on-surface); background: var(--surface); resize: none;
+      min-height: 44px; max-height: 140px; outline: none; transition: border-color 0.15s;
+    }
+    #messageInput:focus { border-color: var(--accent); }
+    #messageInput::placeholder { color: var(--on-variant); }
+    .icon-btn {
+      width: 40px; height: 40px; border: none; border-radius: var(--radius);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .icon-btn:active { transform: scale(0.93); }
+    .attach-btn { background: var(--surface-mid); color: var(--on-variant); }
+    .attach-btn:hover { background: var(--surface-high); }
+    .send-btn { background: var(--primary); color: #fff; }
+    .send-btn:hover { background: #1e293b; }
+    .send-btn:disabled { background: var(--surface-high); cursor: not-allowed; transform: none; }
+    .icon-btn .material-icons { font-size: 20px; }
+    .input-footer { margin-top: 8px; text-align: center; font-size: 11px; color: var(--on-variant); }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: var(--primary); color: #fff; padding: 10px 20px; border-radius: 999px;
+      font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s; z-index: 200;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Mobile overlay */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 40; }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
+        transform: translateX(-100%); width: 280px;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .overlay.open { display: block; }
+      .menu-btn { display: flex; }
+      .topbar { padding: 0 16px; }
+      #chatHistory { padding: 16px 0; }
+      .bubble-row { padding: 4px 16px; }
+      .input-area { padding: 12px 16px; }
+      .bubble { max-width: 85%; }
+      .search-bar { padding: 10px 16px; }
+      .dropdown { right: 8px; }
+      .login-card { padding: 36px 24px; }
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--outline); border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════════ -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="logo-icon">⚖️</span>
+      <span class="logo-text">LegalCounsel AI</span>
+    </div>
+    <h1>Welcome</h1>
+    <p class="subtitle">Sign in to save your consultations and access them from any device.</p>
+
+    <div class="login-error" id="loginError"></div>
+
+    <div class="form-field">
+      <label>Your Name</label>
+      <input type="text" id="loginName" placeholder="e.g. Alex Johnson"
+             onkeydown="if(event.key==='Enter') document.getElementById('loginEmail').focus()" />
+    </div>
+    <div class="form-field">
+      <label>Email Address</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com"
+             onkeydown="if(event.key==='Enter') login()" />
+    </div>
+
+    <button class="login-btn" id="loginBtn" onclick="login()">Get Started →</button>
+
+    <p class="login-disclaimer">
+      No password needed. Your email creates a private profile so your chats are saved securely.
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════════ -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+<div id="toast"></div>
+
+<div class="app" id="appRoot">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo"><span class="material-icons">gavel</span>LegalCounsel AI</div>
+      <div class="tagline">Digital Counsel</div>
+    </div>
+
+    <button class="new-chat-btn" onclick="newConsultation()">
+      <span class="material-icons">add_circle</span>
+      New Consultation
+    </button>
+
+    <div class="sidebar-section">Recent Cases</div>
+    <div class="history-list" id="historyList">
+      <div style="padding:12px;font-size:13px;color:var(--on-variant)">Loading...</div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="user-profile">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <div class="user-info">
+          <div class="user-name" id="userName">—</div>
+          <div class="user-email" id="userEmail">—</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Sign out">
+          <span class="material-icons">logout</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button class="menu-btn" onclick="toggleSidebar()"><span class="material-icons">menu</span></button>
+        <span class="title">Legal AI Assistant</span>
+      </div>
+      <div class="actions">
+        <button class="topbar-btn" onclick="openSearch()" title="Search in chat">
+          <span class="material-icons">search</span>
+        </button>
+        <button class="topbar-btn" onclick="shareChat()" title="Copy link">
+          <span class="material-icons">share</span>
+        </button>
+        <button class="topbar-btn" onclick="toggleMore()" title="More options" id="moreBtn">
+          <span class="material-icons">more_vert</span>
+        </button>
+      </div>
+
+      <!-- More dropdown -->
+      <div class="dropdown" id="moreDropdown">
+        <button class="dropdown-item" onclick="exportChat()">
+          <span class="material-icons">download</span> Export conversation
+        </button>
+        <button class="dropdown-item" onclick="newConsultation(); closeMore();">
+          <span class="material-icons">add_circle_outline</span> New consultation
+        </button>
+        <div class="dropdown-divider"></div>
+        <button class="dropdown-item danger" onclick="logout()">
+          <span class="material-icons">logout</span> Sign out
+        </button>
+      </div>
+    </header>
+
+    <!-- Search bar -->
+    <div class="search-bar" id="searchBar">
+      <span class="material-icons">search</span>
+      <input type="text" id="searchInput" placeholder="Search in conversation…"
+             oninput="searchChat(this.value)"
+             onkeydown="if(event.key==='Escape') closeSearch()" />
+      <span class="search-count" id="searchCount"></span>
+      <span class="material-icons search-close" onclick="closeSearch()">close</span>
+    </div>
+
+    <div id="chatHistory">
+      <div class="welcome-msg" id="welcomeMsg">
+        <div class="icon">⚖️</div>
+        <h2>How can I assist your practice today?</h2>
+        <p>Ask me anything about contracts, litigation, statutes, or upload a legal document for analysis.</p>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div id="docBadge">
+        <span class="material-icons">attach_file</span>
+        <span id="docBadgeText">Document attached</span>
+        <span class="material-icons" onclick="removeDoc()" title="Remove">close</span>
+      </div>
+      <div class="input-row">
+        <button class="icon-btn attach-btn" onclick="document.getElementById('fileInput').click()" title="Upload document">
+          <span class="material-icons">attach_file</span>
+        </button>
+        <textarea id="messageInput" placeholder="Ask a legal question…" rows="1"
+          oninput="autoResize(this)"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+        ></textarea>
+        <button class="icon-btn send-btn" id="sendBtn" onclick="sendMessage()" title="Send">
+          <span class="material-icons">north</span>
+        </button>
+      </div>
+      <div class="input-footer">Advanced Legal Reasoning · Responses are informational, not legal advice</div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".pdf,.txt,.doc,.docx" style="display:none" onchange="uploadDocument(this.files[0])" />
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════════════════
+const N8N = {
+  chat:    '/api/chat',
+  upload:  '/api/upload',
+  history: '/api/history'
+};
+
+// ═══════════════════════════════════════════════════════════
+//  AUTH
+// ═══════════════════════════════════════════════════════════
+let currentUser = null;
+
+async function hashEmail(email) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase().trim()));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('').slice(0, 24);
+}
+
+async function login() {
+  const nameEl  = document.getElementById('loginName');
+  const emailEl = document.getElementById('loginEmail');
+  const errEl   = document.getElementById('loginError');
+  const btn     = document.getElementById('loginBtn');
+
+  const name  = nameEl.value.trim();
+  const email = emailEl.value.trim();
+
+  // Validate
+  errEl.classList.remove('show');
+  nameEl.classList.remove('error');
+  emailEl.classList.remove('error');
+
+  if (!name) { nameEl.classList.add('error'); showLoginError('Please enter your name.'); return; }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    emailEl.classList.add('error'); showLoginError('Please enter a valid email address.'); return;
+  }
+
+  btn.disabled = true; btn.textContent = 'Signing in…';
+
+  const userId = await hashEmail(email);
+  currentUser = { name, email, userId };
+  localStorage.setItem('legal_ai_user', JSON.stringify(currentUser));
+
+  btn.disabled = false; btn.textContent = 'Get Started →';
+  showApp();
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function showApp() {
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appRoot').classList.add('visible');
+  updateUserProfile();
+  loadHistory();
+  document.getElementById('messageInput').focus();
+}
+
+function updateUserProfile() {
+  if (!currentUser) return;
+  const initials = currentUser.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+  document.getElementById('userAvatar').textContent  = initials;
+  document.getElementById('userName').textContent    = currentUser.name;
+  document.getElementById('userEmail').textContent   = currentUser.email;
+}
+
+function logout() {
+  closeMore();
+  localStorage.removeItem('legal_ai_user');
+  currentUser = null;
+  document.getElementById('appRoot').classList.remove('visible');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  // Reset chat
+  document.getElementById('historyList').innerHTML = '<div style="padding:12px;font-size:13px;color:var(--on-variant)">Loading...</div>';
+  resetChat();
+  // Clear form
+  document.getElementById('loginName').value  = '';
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginError').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CHAT STATE
+// ═══════════════════════════════════════════════════════════
+let sessionId       = 'session_' + Date.now();
+let documentContext = '';
+let isSending       = false;
+
+function resetChat() {
+  sessionId       = 'session_' + Date.now();
+  documentContext = '';
+  document.getElementById('docBadge').style.display = 'none';
+  document.getElementById('chatHistory').innerHTML =
+    '<div class="welcome-msg" id="welcomeMsg">' +
+    '<div class="icon">⚖️</div>' +
+    '<h2>How can I assist your practice today?</h2>' +
+    '<p>Ask me anything about contracts, litigation, statutes, or upload a legal document for analysis.</p>' +
+    '</div>';
+  document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════════════════════════
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+window.addEventListener('resize', () => { if (window.innerWidth >= 768) closeSidebar(); });
+
+// ═══════════════════════════════════════════════════════════
+//  SEARCH
+// ═══════════════════════════════════════════════════════════
+function openSearch() {
+  closeMore();
+  document.getElementById('searchBar').classList.add('open');
+  document.getElementById('searchInput').focus();
+}
+function closeSearch() {
+  document.getElementById('searchBar').classList.remove('open');
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchCount').textContent = '';
+  document.querySelectorAll('.bubble').forEach(b => b.classList.remove('highlight'));
+}
+function searchChat(query) {
+  const bubbles = document.querySelectorAll('.bubble');
+  bubbles.forEach(b => b.classList.remove('highlight'));
+  if (!query.trim()) { document.getElementById('searchCount').textContent = ''; return; }
+  const q = query.toLowerCase(); let count = 0; let first = null;
+  bubbles.forEach(b => {
+    if (b.querySelector('.typing-dots')) return;
+    if (b.textContent.toLowerCase().includes(q)) { b.classList.add('highlight'); count++; if (!first) first = b; }
+  });
+  document.getElementById('searchCount').textContent = count ? count + ' match' + (count > 1 ? 'es' : '') : 'No matches';
+  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SHARE
+// ═══════════════════════════════════════════════════════════
+function shareChat() {
+  const url = window.location.href;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast('🔗 Link copied!')).catch(() => fallbackCopy(url));
+  } else { fallbackCopy(url); }
+}
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try { document.execCommand('copy'); showToast('🔗 Link copied!'); } catch { showToast('Copy the URL from your address bar'); }
+  document.body.removeChild(ta);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MORE DROPDOWN
+// ═══════════════════════════════════════════════════════════
+function toggleMore() { document.getElementById('moreDropdown').classList.toggle('open'); }
+function closeMore()  { document.getElementById('moreDropdown').classList.remove('open'); }
+document.addEventListener('click', e => {
+  const btn = document.getElementById('moreBtn');
+  const dd  = document.getElementById('moreDropdown');
+  if (btn && !btn.contains(e.target) && !dd.contains(e.target)) closeMore();
+});
+
+// ═══════════════════════════════════════════════════════════
+//  EXPORT
+// ═══════════════════════════════════════════════════════════
+function exportChat() {
+  closeMore();
+  const rows = document.querySelectorAll('.bubble-row');
+  if (!rows.length) { showToast('Nothing to export yet'); return; }
+  let text = 'LegalCounsel AI — Conversation Export\n' + new Date().toLocaleString() + '\n' + '='.repeat(50) + '\n\n';
+  rows.forEach(row => {
+    const role   = row.classList.contains('user') ? 'You' : 'Legal AI';
+    const bubble = row.querySelector('.bubble');
+    if (bubble && !bubble.querySelector('.typing-dots')) text += role + ':\n' + bubble.textContent.trim() + '\n\n';
+  });
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })),
+    download: 'legal-consultation-' + Date.now() + '.txt'
+  });
+  a.click();
+  showToast('📄 Conversation exported!');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUTO-RESIZE TEXTAREA
+// ═══════════════════════════════════════════════════════════
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CHAT BUBBLES
+// ═══════════════════════════════════════════════════════════
+function addBubble(content, role, isTyping = false) {
+  const welcome = document.getElementById('welcomeMsg');
+  if (welcome) welcome.remove();
+  const row = document.createElement('div');
+  row.className = 'bubble-row ' + role;
+  const id = 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+  row.id = id;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + role;
+  if (isTyping) { bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>'; }
+  else          { bubble.textContent = content; }
+  row.appendChild(bubble);
+  document.getElementById('chatHistory').appendChild(row);
+  row.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  return id;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PARSE N8N RESPONSE
+// ═══════════════════════════════════════════════════════════
+function extractReply(data) {
+  if (!data) return null;
+  if (typeof data.response === 'string' && data.response) return data.response;
+  if (Array.isArray(data)) {
+    const f = data[0];
+    return f ? (f.response || f.output || f.text || f.message || null) : null;
+  }
+  return data.output || data.text || data.message || data.answer || null;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SEND MESSAGE
+// ═══════════════════════════════════════════════════════════
+async function sendMessage() {
+  if (isSending) return;
+  const input = document.getElementById('messageInput');
+  const msg   = input.value.trim();
+  if (!msg) return;
+
+  isSending = true;
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+  input.value = ''; input.style.height = 'auto';
+  addBubble(msg, 'user');
+  const typingId = addBubble('', 'ai', true);
+
+  try {
+    const res = await fetch(N8N.chat, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: msg, session_id: sessionId,
+        document_context: documentContext,
+        user_id: currentUser?.userId || 'anonymous'
+      })
+    });
+    if (!res.ok) throw new Error('Server ' + res.status);
+    const data  = await res.json();
+    const reply = extractReply(data);
+    document.getElementById(typingId)?.remove();
+    if (reply) { addBubble(reply, 'ai'); }
+    else {
+      console.warn('[LegalAI] Unexpected response format:', data);
+      addBubble('I received a response but could not parse it. Please try again.', 'ai');
+    }
+    documentContext = '';
+    document.getElementById('docBadge').style.display = 'none';
+  } catch (e) {
+    document.getElementById(typingId)?.remove();
+    console.error('[LegalAI]', e);
+    addBubble('Connection error. Please check your internet and try again.', 'ai');
+  } finally {
+    isSending = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  NEW CONSULTATION
+// ═══════════════════════════════════════════════════════════
+function newConsultation() {
+  resetChat();
+  closeSidebar();
+  closeSearch();
+  document.getElementById('messageInput').focus();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DOCUMENT UPLOAD
+// ═══════════════════════════════════════════════════════════
+async function uploadDocument(file) {
+  if (!file) return;
+  const badge = document.getElementById('docBadge');
+  document.getElementById('docBadgeText').textContent = 'Uploading ' + file.name + '…';
+  badge.style.display = 'flex';
+  const form = new FormData();
+  form.append('data', file);
+  form.append('session_id', sessionId);
+  form.append('file_name', file.name);
+  try {
+    const res  = await fetch(N8N.upload, { method: 'POST', body: form });
+    const data = await res.json();
+    if (data.success && data.full_text) {
+      documentContext = data.full_text;
+      document.getElementById('docBadgeText').textContent = '📎 ' + file.name;
+      showToast('📄 Document ready — ask a question about it!');
+    } else {
+      badge.style.display = 'none';
+      showToast('Could not read that file. Try a PDF or .txt file.');
+    }
+  } catch (e) {
+    badge.style.display = 'none';
+    showToast('Upload failed. Please try again.');
+  }
+  document.getElementById('fileInput').value = '';
+}
+
+function removeDoc() {
+  documentContext = '';
+  document.getElementById('docBadge').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  CHAT HISTORY
+// ═══════════════════════════════════════════════════════════
+async function loadHistory() {
+  const userId = currentUser?.userId || 'anonymous';
+  try {
+    const res  = await fetch(N8N.history + '?user_id=' + userId);
+    const data = await res.json();
+    const list = document.getElementById('historyList');
+    const sessions = data.sessions || (Array.isArray(data) ? data : []);
+    if (!sessions.length) {
+      list.innerHTML = '<div style="padding:12px;font-size:13px;color:var(--on-variant)">No past consultations yet.<br>Start chatting to save your history.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    sessions.forEach(s => {
+      const item = document.createElement('div');
+      item.className = 'history-item';
+      item.innerHTML =
+        '<div class="title">' + escHtml(s.title || 'Consultation') + '</div>' +
+        '<div class="preview">' + escHtml(s.preview || '') + '</div>' +
+        (s.date ? '<div class="time">' + escHtml(s.date) + '</div>' : '');
+      item.onclick = () => {
+        document.querySelectorAll('.history-item').forEach(el => el.classList.remove('active'));
+        item.classList.add('active');
+        const targetId = s.session_id || ('session_' + Date.now());
+        resetChat();
+        sessionId = targetId;
+        item.classList.add('active');
+        addBubble('Resuming your previous consultation. Feel free to continue where you left off.', 'ai');
+        closeSidebar();
+      };
+      list.appendChild(item);
+    });
+  } catch (e) {
+    document.getElementById('historyList').innerHTML =
+      '<div style="padding:12px;font-size:13px;color:var(--on-variant)">Could not load history.</div>';
+  }
+}
+
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('legal_ai_user');
+  if (saved) {
+    try {
+      currentUser = JSON.parse(saved);
+      showApp();
+    } catch { localStorage.removeItem('legal_ai_user'); }
+  }
+  // Login is shown by default (CSS: login-screen visible, app hidden)
+});
+</script>
+</body>
+</html>

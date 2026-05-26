@@ -1,0 +1,75 @@
+{
+  "name": "Legal AI - 3. Chat History",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "legal-history",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "c1000001-0001-0001-0001-000000000001",
+      "name": "📋 History Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 300],
+      "webhookId": "legal-history-001"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ─────────────────────────────────────────────────────────────\n// LEGAL AI - Chat History Handler\n// ─────────────────────────────────────────────────────────────\n// HOW TO USE:\n// This node currently returns mock data so you can test the UI.\n//\n// To connect a real database:\n//   1. Remove this Code node\n//   2. Add your DB node BEFORE this (Airtable, Supabase, Google Sheets, etc.)\n//   3. Query sessions WHERE user_id = $json.user_id\n//   4. Map the results to the same shape: { session_id, title, preview, created_at, message_count }\n// ─────────────────────────────────────────────────────────────\n\nconst userId = $input.first().json.user_id ?? 'default_user';\nconst now = Date.now();\n\n// Replace this mock data with a real DB query\nconst sessions = [\n  {\n    session_id: `${userId}_001`,\n    title: 'Employment Contract Review',\n    preview: 'I need help reviewing an employment contract for a senior developer role...',\n    created_at: new Date(now - 7200000).toISOString(),\n    message_count: 5\n  },\n  {\n    session_id: `${userId}_002`,\n    title: 'IP Litigation Strategy',\n    preview: 'Our company is facing a patent infringement claim from a competitor...',\n    created_at: new Date(now - 86400000).toISOString(),\n    message_count: 12\n  },\n  {\n    session_id: `${userId}_003`,\n    title: 'Real Estate Title Deed',\n    preview: 'I want to understand the title deed restrictions on a property I am buying...',\n    created_at: new Date('2023-10-24').toISOString(),\n    message_count: 8\n  }\n];\n\nreturn [\n  {\n    json: {\n      sessions,\n      user_id: userId,\n      total: sessions.length,\n      status: 'ok'\n    }\n  }\n];"
+      },
+      "id": "c1000001-0002-0002-0002-000000000002",
+      "name": "📂 Get Session List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "c1000001-0003-0003-0003-000000000003",
+      "name": "✅ Return History",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [720, 300]
+    }
+  ],
+  "connections": {
+    "📋 History Webhook": {
+      "main": [
+        [
+          {
+            "node": "📂 Get Session List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📂 Get Session List": {
+      "main": [
+        [
+          {
+            "node": "✅ Return History",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": ["legal-ai"]
+}
